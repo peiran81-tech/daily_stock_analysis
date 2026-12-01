@@ -3681,6 +3681,11 @@ Output strictly in the following JSON format. This is a complete Decision Dashbo
         )
         requested_temperature = generation_config.get('temperature', 0.7)
         requested_timeout = generation_config.get("timeout")
+        if requested_timeout in (None, ""):
+            # Fall back to GENERATION_BACKEND_TIMEOUT_SECONDS (config value),
+            # otherwise a hung LLM call waits forever until the job timeout
+            # kills the whole run (e.g. 2026-11-30: Gemini hung 14+ min).
+            requested_timeout = getattr(config, "generation_backend_timeout_seconds", None)
 
         models_to_try = [config.litellm_model] + (config.litellm_fallback_models or [])
         models_to_try = [m for m in models_to_try if m]
