@@ -60,6 +60,18 @@ jobs:
         run: |
           mkdir -p data logs reports
       
+      - name: 配置 Vertex AI 凭证
+        # 仅当 VERTEX_SA_JSON Secret 已配置时才写凭证文件；未配置则跳过（保持 Gemini 路径不受影响）。
+        run: |
+          if [ -n "${{ secrets.VERTEX_SA_JSON }}" ]; then
+            mkdir -p "$RUNNER_TEMP/vertex"
+            printf '%s' '${{ secrets.VERTEX_SA_JSON }}' > "$RUNNER_TEMP/vertex/sa.json"
+            echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/vertex/sa.json" >> "$GITHUB_ENV"
+            echo "✅ Vertex AI 服务账号凭证已配置"
+          else
+            echo "⚪ VERTEX_SA_JSON 未配置，跳过 Vertex AI 凭证"
+          fi
+      
       - name: 执行股票分析
         env:
           # ==========================================
